@@ -1,0 +1,438 @@
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[british]{babel}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{graphicx}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% TODO: expand the acronym OKAPI once the group settles it.
+\newcommand{\okapi}{OKAPI}
+
+\title[Software: abstractions and APIs]{Software: abstractions and APIs\\
+  Working-group summary, Lorentz Center workshop \emph{Beyond Graphs}}
+
+\author{Paolo Bientinesi}
+\address{Department of Computing Science, Ume\aa{} University, Ume\aa, Sweden}
+
+\author{Rob H.\ Bisseling}
+\address{Mathematical Institute, Utrecht University, Utrecht, The Netherlands}
+
+\author{Giulia Guidi}
+\address{Department of Computer Science, Cornell University, Ithaca, NY, USA}
+
+\author{Daniel J\"unger}
+\address{NVIDIA} % TODO: site
+
+\author{Katharina Klein}
+\address{Mathematical Institute, Utrecht University, Utrecht, The Netherlands}
+
+\author{Bora U\c{c}ar}
+\address{CNRS and LIP, ENS de Lyon, Lyon, France}
+
+\author{Helen Xu}
+\address{School of Computational Science and Engineering, Georgia Institute of Technology, Atlanta, GA, USA}
+
+\author{Albert-Jan N.\ Yzelman}
+\address{argentic AG, Switzerland}
+\email{albert-jan@argentic.ch}
+
+\renewcommand{\shortauthors}{Lorentz Center's Beyond Graphs working group on software}
+
+\date{Leiden, December 2026}
+
+\begin{document}
+\maketitle
+
+\paragraph{\textbf{Goal.}}
+Unify graph,
+sparse-matrix,
+sparse-tensor, and
+hypergraph computations under a single algebraic programming interface (API),
+\okapi{}.
+Starting from a GraphBLAS-like abstraction,
+add what is missing to efficiently support:
+\begin{itemize}
+\item sparse multi-linear algebra,
+\item dynamic graphs,
+\item improved and standardised benchmarking, and,
+\item %last but certainly not least,
+the simplified use of algebraic programming through agents, compilers, and higher-level interfaces.
+\end{itemize}
+
+The group targets a position paper and a rough division of work for what is a long-term effort.
+
+\section{Background}
+
+Given new applications and new architectures,
+the same methods are repeatedly rediscovered or reimplemented.
+GraphBLAS pioneered a sparse linear algebriac interface for graph algorithms,
+both simplifying the implementation of graph algorithms and enhancing their performance and scalability.
+GraphBLAS' success leads to a natural follow-up question:
+which other application areas could benefit of a similar interface to improve productivity,
+performance, and
+scalability?
+
+Simultaneously,
+agentic coding,
+has made writing high-level sequential code cheap--
+while for specialistic parallel code in CUDA, OpenMP, or MPI,
+current agents only perform well under expert guidance.
+Algebraic programming eliminates duplication by providing a single abstraction that applies to a wide range of architectures and systems,
+and by providing a high-level, sequential-looking programming methodology,
+reduces the token cost of agentic coding.
+
+\section{Methodology}
+
+Starting from a GraphBLAS-like abstraction,
+the effort collectively investigates additional applications that cannot be handled by the present abstractions.
+The group then considers minimal primitive or concept that allows for the implementation of the target application,
+both specifying their semantics and working out the application in a fully algebraic fashion.
+The new concepts must be algebraic in nature,
+and furthermore allow implementations to achieve the optimal bounds in work, data movement, and synchronisation.
+
+In view of agentic coding capabilities,
+the group does not consider it necessary to specify the algebraic interface at the level of an application programming interface,
+and does not consider it necessary to pin such an interface to any specific programming language.
+Instead,
+the group considers specification in terms of a mathematical definition of input and output,
+combined with an error handling specification as well as with performance semantics.
+Next to this sits a specification of how to test implementations of those combined semantics,
+leaving the exact function signatures in any programming language up to human and agentic implementers of the specification.
+
+Algorithm and application programmers
+-- human or agentic --
+synthesize their programs using the high-level specification first,
+an open repository on specific agreed signatures in the language of choice second, and
+open implementations and backends third.
+While the group foresees significant and successful usage of agentic coding in this methodology,
+it fully expects backends that target specialistic architectures and systems must be guided by experts on those systems.
+
+Recognising that programming with explicit algebraic structures
+-- monoids, semirings --
+may provide a barrier to wide-range adoption,
+the working group additionally investigates
+\begin{itemize}
+\item compiler technology, for automatically recognising algebraic patterns in existing high-level language code bases and providing certified transformations to algebraic code;
+\item higher-level interfaces such as MapReduce and Think-Like-A-Vertex that automatically translate to algebraic code;
+\item AI agents for algebraic or higher-level code generation from algorithmic pseudo-code and/or existing code; and
+\item combinations of all the above.
+\end{itemize}
+
+The below illustrates the architecture of the \okapi{} project:
+\begin{center}
+\includegraphics[width=0.9\textwidth]{architecture}
+\end{center}
+
+\section{Workgroup, 7--11 December Progress}
+
+During the \emph{Beyond Graphs} event at the Lorentz Center,
+the group undertook the following:
+\begin{enumerate}
+\item a collective enumeration of the state of the art;
+\item a discussion on high-level design elements and use cases;
+\item a break-out into three subgroups: sparse multi-linear (or tensor) algebra, dynamic graphs, and compiler technology;
+\item collective integration and discussion of the results, and determination of next steps.
+\end{enumerate}
+The appendix records an AI summary from the Lorentz Center's Google Docs;
+the document proper continues with the subgroups' summaries and concludes with next steps.
+
+\subsection{Sparse multi-linear algebra}
+
+The GraphBLAS provide primitives for expressing fundamental graph operations as linear algebra computations.
+They provide flexibility in applications through the use of abstract algebra notions such as monoids and semirings.
+To obtain directions for extending the GraphBLAS for use with sparse tensors in multilinear algebra computations,
+we need to explore simple but representative operations on sparse tensors.
+
+A useful example for this purpose that can guide the development of the extended GraphBLAS,
+\okapi{},
+is the preprocessing of a sparse tensor by the medium-grain method.
+For sparse matrices,
+this method by Pelt and Bisseling (2014) splits the matrix $A$ into $A = A_r +A_c$~\cite{mediumgrain},
+where each of the $z$ nonzeros of $A$ is assigned individually to one of the two matrices.
+A nonzero $A_{ij}$ in a row with $r_i$ nonzeros and in a column with $c_j$ nonzeros is assigned to $A_r$
+if $r_i < c_j$,
+and to $A_c$ if $r_i > c_j$.
+Ties can be broken arbitrarily or randomly.
+For sparse tensors of order $d$, 
+the sparse tensor is split into $d$ sparse tensors,
+$A = A_1 + \cdots +A_d$,
+and each nonzero is assigned to the sparse tensor $A_f$,
+$ 1 \leq f \leq d$,
+corresponding to its sparse fiber,
+i.e.,
+the one with the least number of nonzeros.
+Assume for simplicity that the tensor $A$ has size $n \times n \cdots \times n$.
+
+The preprocessing is useful for partitioning of the tensor $A$,
+aimed at an operation such as parallel tensor times tensor,
+generalising the $d=2$ case of parallel sparse matrix--vector multiplication.
+One advantage of the preprocessing is that the nonzeros of a fiber that are likely to stay together in a good partitioning,
+are forced by the method to stay together (by being in the same $A_f$), and
+without preference for any direction of the fiber.
+
+The set of sparse tensors $A_1, \ldots, A_d$ can then be translated into a single hypergraph,
+where each of the $n^2$ fibers in direction $f$ of tensor $A_f$ becomes a vertex,
+except if it is empty.
+Therefore the hypergraph has at most $\max (dn^2, z)$ vertices.
+The set of hyperedges will be determined conform the method for $d=2$,
+with details to be worked out later.
+The hypergraph can be partitioned by any hypergraph partitioner such as PaToH or KaHyPar, and
+the partitioning is directly translated into a partitioning of $A$.
+
+For the GraphBLAS extension,
+only the preprocessing procedure is relevant.
+A medium-grain preprocessing algorithm for matrices can be written in GraphBLAS,
+which should start with obtaining row counts $r_i$ and column counts $c_j$.
+This will expose the generalisations needed to do the same for $d>2$.
+
+\subsection{Dynamic graphs}
+
+The application area under considerations are graphs where,
+from some initial state,
+edges are removed and inserted in batches.
+Standard static-graph algorithms execute in between the batches.
+Data comes either from standard repositories,
+with random batch insertions and/or removals.
+Newer effort exists, such as GraphTide, which provide a collection of native dynamic graphs~\cite{graphtide}.
+Another source of inspiration comes from Bring Your Own (BYO)~\cite{byo},
+which provides a standard interface for supporting static and dynamic graph algorithms with the express goal of simplifying the benchmarking of different data formats.
+
+Based on these two prior works,
+batched in-place removals and insertions should be supported by \okapi{}.
+As application drivers,
+the group considers page ranking on batched-dynamic graphs first and GraphTide second,
+while third,
+considering coarsening.
+The latter application additionally requires a contraction primitive be added to the core API.
+
+\subsection{Compiler technology}
+
+This sub-group examined how code in a domain-specific language reaches the sparse core API.
+The result is a draft specification for a lifting layer with a semantic contract.
+
+There are three new aspects:
+\begin{enumerate}
+\item it lifts sparsity that is only implicit in loops and graph traversals.
+Previous lifters handle dense einsum code or code that already uses sparse formats.
+\item It lifts problems,
+not just programs.
+A Dijkstra loop can become a semiring shortest-path computation because the contract requires a valid answer,
+not an identical one.
+\item Every lifted region should carry a certificate:
+a rewrite proof,
+a linear-time checker that runs at full scale, or
+a bounded model check.
+LLMs can (optionally?) propose candidates,
+but correctness never depends on them.
+\end{enumerate}
+
+As a worked example,
+the GRG (Genotype Representation Graph) traversal behind biobank GWAS (Genome Wide Association Studies) lifts exactly to one cuSPARSE triangular solve kernel.
+
+\section{Next steps}
+
+The discussion so far exposed a need for the following additions that \okapi{} shall add over a standard GraphBLAS-like base:
+\begin{itemize}
+\item input masking, for supporting tombstones (lazy deletions);
+\item in-place zipped insertion (combining three vectors into a matrix), for supporting batch insertion;
+\item triangular solve, through the GRG example of the compiler sub-group;
+\item introspection of a distributed-memory parallel backend's active distribution, for supporting efficient insertions;
+\item tuning knobs as a compile-time key-value map, e.g.\ for prescribing a distribution to be used;
+\item hints as optional arguments, e.g.\ for declaring insertions may be necessary but removals not;
+\item views that are non-materialised interpretations of one or more materialised containers, a la Spampinato et al. (2023), for the efficient execution of certain algorithms;
+\item materialisation of views, e.g.\ to support coarsening type algorithms.
+\end{itemize}
+
+Some features discussed are supported by ALP but not by the C API,
+for example Boolean multiplication.
+ALP supports these through templates,
+not necessarily on containers but as arguments to algebraic structures,
+that \okapi{} should specify also.
+
+While extending,
+the number of concepts and primitives in \okapi{} should remain as small as possible to support an expanding set of use cases beyond classic graph computing.
+Some ideas therefore should materialise as higher-level libraries on top of \okapi{},
+as opposed to leading to novel core concepts:
+\begin{enumerate}
+\item Lazy element-wise insertion. While simple to program against, an implementation can completely be built on top of \okapi{} primitives that only provide batch insertion.
+\item A tombstone layer. While removals could always be applied to the underlying data structure immediately on request, a handful of removals are better maintained through (input) masks that turn operations on deleted vertices and (hyper)edges into no-ops. If the number of removals become too large, however, applying the deletions to the underlying storage achieves better performance. This layer heuristically switches between masking and effecting batch removals automatically.
+\end{enumerate}
+
+The next milestone is to work out the aforementioned directions,
+employing the following loose separation of work:
+\begin{itemize}
+\item core specification: Yzelman, all;
+\item multi-linear algebra: Bientiesi, Bisseling, U\c{c}ar;
+\item dynamic graphs: Xu, Yzelman;
+\item compiler: Giudi, J\"unger.
+\end{itemize}
+The effort is open and is organised through email and Slack--
+feel free to reach out and get connected!
+
+\appendix
+
+\section{AI-generated summary of our shared progress document}
+
+The Lorentz Center's Beyond Graph workshop maintained a Google Docs for facilitating a daily update of progress across all working groups.
+The below is an AI-generated summary (Claude Opus 5.5) of that document.
+
+\subsection{State of the art}
+
+\begin{description}[leftmargin=0pt]
+\item[File formats and readers.] Many coexist: Matrix Market, METIS, graph and Sparse
+  BLAS binary formats, SNAP, DIMACS, and the Koblenz Network Collection. Sparse tensors
+  lack a Matrix Market equivalent; FROSTT is no longer maintained.
+\item[In-memory data structures.] Compressed row storage and its many variants: tens of
+  papers per year for sparse matrices alone. Some interfaces keep formats opaque, which
+  leaves the choice of in-memory data structure to the backend.
+\item[Sparse tensors.] Sparsity often appears at a coarser grain -- entirely empty fibres,
+  or block sparsity. TACO defines a format abstraction for sparse tensors.
+\item[Algorithms.] GraphBLAS covers many graph algorithms; otherwise, practitioners write
+  custom sequential code, or adopt existing libraries for parallel execution.
+\item[Dynamic graphs.] The state of the art is less settled still than for sparse
+  matrices and tensors. The field needs datasets and standardised interfaces, so that a
+  study can swap one component (for example, the data structure) and benchmark the effect
+  of that single change. The BYO framework~\cite{byo} benchmarks graph containers in this
+  spirit (see also the tutorial in~\cite{beatcs}).
+\end{description}
+
+\subsection{Design questions}
+
+\begin{itemize}
+\item \textbf{Transparent versus opaque data structures.} Arguments against transparency
+  include type safety and alignment.
+\item \textbf{Reverse communication} is generally good, but can lead to
+  \emph{reverse-squared} communication -- for example, when user code must learn the
+  backend's data distribution.
+\item \textbf{Iterators.} Random-access iterators suit some algorithms, but probably not
+  all.
+\item \textbf{Partial conformance.} A specification can aim to cover everything without
+  requiring implementations to cover all of it. This enables rapid, special-purpose
+  implementations and testing.
+\item \textbf{Deletions:} masks versus contractions.
+\item \textbf{Tuning knobs}, such as declaring that a program needs insertions but not
+  removals. Knobs may apply per backend or globally (for example, hints). Parameters could
+  pass to each algorithm as a compile-time key--value map; the group leans against
+  standardising the keys, but documenting them is essential.
+\item \textbf{Expert versus domain users:} an algebraic core for experts, with general,
+  possibly plural, interfaces for domain users.
+\item \textbf{Exceptions:} avoid.
+\end{itemize}
+
+\subsection{Sub-group results}
+
+\subsubsection{Sparse multilinear algebra}
+\emph{Bisseling, Bientinesi, U\c{c}ar.}
+The sub-group took a single driving problem: medium-grain processing of three- or
+five-dimensional sparse tensors, splitting a large tensor into sub-tensors along the
+direction that yields the highest similarity. Repeated GraphBLAS calls on a matricised
+tensor can count what is needed, but inefficiently. The problem instead requires
+tensor--vector products along several modes, such as
+\[
+  v_i = \sum_{j,k} a_{ijk}\, x_j x_k ,
+\]
+and probably the mixed form $A \times x \times y$ as well. Open questions: how GraphBLAS
+handles pre-processing today, and how to generalise it to three dimensions, both at the
+mathematical level.
+
+\subsubsection{Compilers: lifting to the core API}
+\emph{Guidi, J\"unger.}
+The sub-group examined how code in a domain-specific language reaches the sparse core API,
+and drafted a specification for a lifting layer with a semantic contract. Three aspects
+are new:
+\begin{enumerate}
+\item It lifts sparsity that is only \emph{implicit} in loops and graph traversals, where
+  previous lifters handle dense einsum code or code that already uses sparse formats.
+\item It lifts \emph{problems}, not just programs: a Dijkstra loop may become a semiring
+  shortest-path computation, because the contract requires a valid answer, not an
+  identical one.
+\item Every lifted region carries a \emph{certificate}: a rewrite proof, a linear-time
+  checker that runs at full scale, or a bounded model check. Large language models may
+  propose candidates, but correctness never depends on them.
+\end{enumerate}
+Worked example: the Genotype Representation Graph (GRG) traversal behind biobank
+genome-wide association studies lifts exactly to a single cuSPARSE triangular-solve
+kernel.
+
+\subsubsection{Dynamic graphs}
+\emph{Xu, Yzelman.}
+Two primitives are missing: \emph{contraction} and \emph{direct removal}. That only two
+are missing is a useful preliminary result. Existing approaches emulate them by
+extract--filter--rebuild (through I/O), or by a masked copy into a temporary followed by a
+swap; both give the right semantics, but neither is efficient, and neither generalises to
+distributed memory. Building on the BYO abstraction and experience~\cite{byo}, adding
+contraction and direct removal should suffice to support dynamic graphs and to match all
+of BYO's functionality algebraically.
+
+\subsection{Synthesis}
+
+\begin{itemize}
+\item \textbf{Proceed by example.} The multilinear-algebra sub-group works from one
+  example: it proposes specification enrichments, implements them, and tests them on that
+  example, iterating to enrich the specification. This also suits the agent-driven
+  development the group foresees.
+\item \textbf{Enrichments from lifting:} a triangular solve (\texttt{trsv}); Boolean
+  multiplication and further data types, which ALP today supports through templates.
+\item \textbf{GPU backends.} Standard CUDA libraries will not provide the required
+  capabilities, so a GPU backend of \okapi{} needs just-in-time compilation or template
+  instantiation.
+\item \textbf{Insertions.} Instead of (or, more likely, in addition to) a batched
+  insertion and removal API, a thin layer could accept element-wise insertions and apply
+  them in batch when needed (lazy insertion). Batching matters because, in distributed
+  memory, insertions become an all-to-all that follows the backend's distribution.
+\item \textbf{Distributions.} A user program that must match the active distribution
+  exactly needs introspection -- the reverse-squared communication of the design
+  discussion. Backends may support several distributions and expose the choice as a
+  tuning knob.
+\item \textbf{Zipped insertion.} Batch insertion through zips forces the zipped
+  collection to materialise first; an in-place insert with the same zip signature, or
+  lazy insertion, avoids that.
+\item \textbf{Conformance.} The specification must state clearly that conforming
+  implementations need not be complete: primitives may be unsupported, and an
+  implementation supporting none of them remains valid. This also enables orthogonal
+  evaluation of individual components.
+\item \textbf{Removals and tombstones.} Removals are already defined in place. A layer
+  with tombstones (that is, masking) can simulate deletion whenever that is cheaper than
+  deleting. \emph{Input masking} would be a useful addition, and is needed for that layer.
+\item \textbf{Contractions and views.} Materialising a contraction is often suboptimal,
+  which raises whether contractions should return views (no decision yet). Coarsening, a
+  natural use case, typically wants the result materialised; so a contraction may return a
+  view that retains the option to materialise, and every view should be materialisable.
+\item \textbf{Benchmarking dynamic graphs.} Use standard algorithms such as PageRank over
+  an initial dataset plus $N$ batches of insertions or removals: $N+1$ algorithm calls,
+  timing updates separately from computation. One difficulty: a backend that fuses
+  updates with (parts of) the algorithm.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{mediumgrain}
+D.~M. Pelt and R.~H. Bisseling.
+\newblock A medium-grain method for fast {2D} bipartitioning of sparse matrices.
+\newblock In \emph{Proc.\ IEEE International Parallel and Distributed Processing Symposium (IPDPS)}, pages 529--539, 2014.
+\newblock \url{https://ir.cwi.nl/pub/22766}
+
+\bibitem{graphtide}
+B.~Wheatman, Q.~De~Man, X.~Ding, Z.~Wang, R.~Burns, L.~Dhulipala, X.~Dong, Y.~Gu, Y.~Sun, and L.~Wang.
+\newblock Use your time(stamp) wisely: the {GraphTide} real-world dynamic graph datasets.
+\newblock \emph{Proc.\ VLDB Endowment}, 20(4):1359--1372, 2026.
+\newblock \url{https://doi.org/10.14778/3872057.3872087}
+
+\bibitem{byo}
+B.~Wheatman, X.~Dong, Z.~Shen, L.~Dhulipala, J.~{\L}{\k{a}}cki, P.~Pandey, and H.~Xu.
+\newblock {BYO}: A unified framework for benchmarking large-scale graph containers.
+\newblock \emph{Proc.\ VLDB Endowment}, 17(9):2307--2320, 2024.
+\newblock \url{https://www.vldb.org/pvldb/vol17/p2307-wheatman.pdf}
+
+\bibitem{beatcs}
+H.~Xu.
+\newblock Dynamic graphs, end-to-end: containers, frameworks, and benchmarks.
+\newblock \emph{Bulletin of the EATCS}, 143, 2024 (Distributed Computing Column).
+\newblock \url{https://bulletin.eatcs.org/index.php/beatcs/article/view/809}
+
+\end{thebibliography}
+
+\end{document}
