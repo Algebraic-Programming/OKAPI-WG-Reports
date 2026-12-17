@@ -31,7 +31,7 @@
 \address{Mathematical Institute, Utrecht University, Utrecht, The Netherlands}
 
 \author{Bora U\c{c}ar}
-\address{CNRS and LIP, ENS de Lyon, Lyon, France}
+\address{CNRS and LIP (UMR5668 CNRS - Inria - ENS de Lyon, UCBL 1), France}
 
 \author{Helen Xu}
 \address{School of Computational Science and Engineering, Georgia Institute of Technology, Atlanta, GA, USA}
@@ -155,8 +155,7 @@ this method by Pelt and Bisseling (2014) splits the matrix $A$ into $A = A_r +A_
 where each of the $z$ nonzeros of $A$ is assigned individually to one of the two matrices.
 A nonzero $A_{ij}$ in a row with $r_i$ nonzeros and in a column with $c_j$ nonzeros is assigned to $A_r$
 if $r_i < c_j$,
-and to $A_c$ if $r_i > c_j$.
-Ties can be broken arbitrarily or randomly.
+and to $A_c$ if $r_i > c_j$; ties are broken arbitrarily or randomly.
 For sparse tensors of order $d$, 
 the sparse tensor is split into $d$ sparse tensors,
 $A = A_1 + \cdots +A_d$,
@@ -165,7 +164,7 @@ $ 1 \leq f \leq d$,
 corresponding to its sparse fiber,
 i.e.,
 the one with the least number of nonzeros.
-Assume for simplicity that the tensor $A$ has size $n \times n \cdots \times n$.
+Assume for simplicity that the tensor $A$ has size $n \times n\times \cdots \times n$.
 
 The preprocessing is useful for partitioning of the tensor $A$,
 aimed at an operation such as parallel tensor times tensor,
@@ -335,9 +334,15 @@ tensor--vector products along several modes, such as
 \[
   v_i = \sum_{j,k} a_{ijk}\, x_j x_k ,
 \]
-and probably the mixed form $A \times x \times y$ as well. Open questions: how GraphBLAS
+and probably the mixed form $A \times x \times y$ as well, with sometimes constant vectors (e.g., $x_i=1$). Open questions: how GraphBLAS
 handles pre-processing today, and how to generalise it to three dimensions, both at the
 mathematical level.
+
+Another place where this is useful is a BFS-like traversal of a hypergraph models for an $n^d$ tensor. 
+The hypergraph has $n$ vertices.
+A nonzero at index $i_1,i_2,\ldots, i_d$ creates an directed hyperedge whose tail is formed by $i_2,\ldots, i_d$ which point at $i_1$. 
+If we sat $x_v=1$ for a vertex v, and then $x_u$=0 for other vertices, $A\times x^{d-1}$ then gives the vertices reachable from $v$ by a single edge; repeatedly applying 
+this with the semiring operations thus give the vertices that are reachable from $v$.
 
 \subsubsection{Compilers: lifting to the core API}
 \emph{Guidi, J\"unger.}
